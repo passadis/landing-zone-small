@@ -1,0 +1,17 @@
+- name: Terraform Validation
+  # You may pin to the exact commit or the version.
+  # uses: tf-actions/validate@1c3686c39ce0a929b0f13a62cfe943b56bc418c8
+  uses: tf-actions/validate@v1.0.0
+  with:
+    # Path to the cli executable to use
+    cli_path: # optional
+    # Run terraform init before validating
+    init: # default is true
+    # Fail on warnings as well as errors
+    strict_mode: # default is false
+    # The directory to run the formatting from. Defaults to the root of the repository.
+    working_directory: # optional, default is ${{ github.workspace }}
+    # GitHub token to create a code review
+    token: # optional, default is ${{ github.token }}
+    # GitHub API URL. Defaults to https://api.github.com
+    api_url: # optional, default is https://api.github.com
