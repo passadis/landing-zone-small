@@ -580,40 +580,55 @@ function populateBytecodePanel(panel, button) {
         // Build specialization summary
         const instruction_word = instructions.length === 1 ? 'instruction' : 'instructions';
         const sample_word = totalSamples === 1 ? 'sample' : 'samples';
-        let html = `<div class="bytecode-spec-summary ${specClass}">
-            <span class="spec-pct">${specPct}%</span>
-            <span class="spec-label">specialized</span>
-            <span class="spec-detail">(${specializedCount}/${instructions.length} ${instruction_word}, ${specializedSamples.toLocaleString()}/${totalSamples.toLocaleString()} ${sample_word})</span>
-        </div>`;
+        const summary = createElement('div', `bytecode-spec-summary ${specClass}`);
+        summary.appendChild(createElement('span', 'spec-pct', `${specPct}%`));
+        summary.appendChild(createElement('span', 'spec-label', 'specialized'));
+        summary.appendChild(createElement(
+            'span',
+            'spec-detail',
+            `(${specializedCount}/${instructions.length} ${instruction_word}, ${specializedSamples.toLocaleString()}/${totalSamples.toLocaleString()} ${sample_word})`
+        ));
 
-        html += '<div class="bytecode-header">' +
-            '<span class="bytecode-opname">Instruction</span>' +
-            '<span class="bytecode-samples">Samples</span>' +
-            '<span>Heat</span></div>';
+        const header = createElement('div', 'bytecode-header');
+        header.appendChild(createElement('span', 'bytecode-opname', 'Instruction'));
+        header.appendChild(createElement('span', 'bytecode-samples', 'Samples'));
+        header.appendChild(createElement('span', '', 'Heat'));
+        panel.replaceChildren(summary, header);
 
         for (const instr of instructions) {
             const heatPct = (instr.samples / maxSamples) * 100;
             const isHot = heatPct > 50;
             const specializedClass = instr.is_specialized ? ' specialized' : '';
-            const baseOpHtml = instr.is_specialized
-                ? `<span class="base-op">(${escapeHtml(instr.base_opname)})</span>` : '';
-            const badge = instr.is_specialized
-                ? '<span class="specialization-badge">SPECIALIZED</span>' : '';
+            const instructionEl = createElement('div', 'bytecode-instruction');
 
             // Build location data attributes for cross-referencing with source spans
             const hasLocations = instr.locations && instr.locations.length > 0;
-            const locationData = hasLocations
-                ? `data-locations='${JSON.stringify(instr.locations)}' data-line="${lineNum}" data-opcode="${instr.opcode}"`
-                : '';
+            if (hasLocations) {
+                instructionEl.dataset.locations = JSON.stringify(instr.locations);
+                instructionEl.dataset.line = lineNum;
+                instructionEl.dataset.opcode = instr.opcode;
+            }
 
-            html += `<div class="bytecode-instruction" ${locationData}>
-                <span class="bytecode-opname${specializedClass}">${escapeHtml(instr.opname)}${baseOpHtml}${badge}</span>
-                <span class="bytecode-samples${isHot ? ' hot' : ''}">${instr.samples.toLocaleString()}</span>
-                <div class="bytecode-heatbar"><div class="bytecode-heatbar-fill" style="width:${heatPct}%"></div></div>
-            </div>`;
+            const opname = createElement('span', `bytecode-opname${specializedClass}`, instr.opname);
+            if (instr.is_specialized) {
+                opname.appendChild(createElement('span', 'base-op', `(${instr.base_opname})`));
+                opname.appendChild(createElement('span', 'specialization-badge', 'SPECIALIZED'));
+            }
+            instructionEl.appendChild(opname);
+            instructionEl.appendChild(createElement(
+                'span',
+                `bytecode-samples${isHot ? ' hot' : ''}`,
+                instr.samples.toLocaleString()
+            ));
+
+            const heatbar = createElement('div', 'bytecode-heatbar');
+            const heatbarFill = createElement('div', 'bytecode-heatbar-fill');
+            heatbarFill.style.width = `${heatPct}%`;
+            heatbar.appendChild(heatbarFill);
+            instructionEl.appendChild(heatbar);
+            panel.appendChild(instructionEl);
         }
 
-        panel.innerHTML = html;
         panel.dataset.populated = 'true';
 
         // Add hover handlers for bytecode instructions to highlight source spans
@@ -681,17 +696,6 @@ function unhighlightSourceFromBytecode(e) {
     });
 
     instrEl.classList.remove('highlight');
-}
-
-/**
- * Escape HTML special characters
- * @param {string} text - Text to escape
- * @returns {string} Escaped HTML
- */
-function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
 }
 
 /**
