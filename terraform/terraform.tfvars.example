@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars and adjust. Every value is optional.
+
+# location    = "westeurope"
+# name_prefix = "lztf"
+# vm_size     = "Standard_B1s"
+
+# Allow SSH to the hub VM from your own public IP only:
+# admin_ssh_source_cidr = "203.0.113.10/32"
+
+# tags = {
+#   owner = "platform-team"
+# }

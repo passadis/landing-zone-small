@@ -1,0 +1,70 @@
+#cloud-config
+# Hub VM - the public entry point of the landing zone.
+#  * nginx reverse proxy:  /hub/* -> local workload,  /api/* -> data VM,  /* -> app VM
+#  * "hub" role of the demo workload on 127.0.0.1:8081 (reads the hub Key Vault + Storage)
+package_update: true
+packages:
+  - nginx
+
+write_files:
+  - path: /opt/lz/workload.py
+    permissions: "0755"
+    encoding: b64
+    content: __WORKLOAD_B64__
+
+  - path: /etc/lz/workload.env
+    content: |
+      LZ_ROLE=hub
+      LZ_FLAVOR=__FLAVOR__
+      KEY_VAULT_NAME=__KEY_VAULT_NAME__
+      STORAGE_ACCOUNT=__STORAGE_ACCOUNT__
+      LISTEN_ADDR=127.0.0.1
+      LISTEN_PORT=8081
+
+  - path: /etc/systemd/system/lz-workload.service
+    content: |
+      [Unit]
+      Description=Mini Landing Zone demo workload
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      EnvironmentFile=/etc/lz/workload.env
+      ExecStart=/usr/bin/python3 /opt/lz/workload.py
+      DynamicUser=yes
+      NoNewPrivileges=yes
+      Restart=always
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+
+  # Copied over the default nginx site in runcmd, after the nginx package is installed.
+  - path: /opt/lz/nginx-site.conf
+    content: |
+      server {
+          listen 80 default_server;
+          server_name _;
+
+          add_header X-LZ-Hub $hostname always;
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_connect_timeout 5s;
+          proxy_read_timeout 30s;
+
+          # Hub platform endpoint (this VM)
+          location /hub/ { proxy_pass http://127.0.0.1:8081; }
+
+          # Data spoke API (over VNet peering)
+          location /api/ { proxy_pass http://__DATA_IP__:8080; }
+
+          # App spoke web page (over VNet peering)
+          location / { proxy_pass http://__APP_IP__:8080; }
+      }
+
+runcmd:
+  - cp /opt/lz/nginx-site.conf /etc/nginx/sites-available/default
+  - systemctl daemon-reload
+  - systemctl enable --now lz-workload.service
+  - systemctl restart nginx

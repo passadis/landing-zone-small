@@ -1,0 +1,40 @@
+#cloud-config
+# Spoke VM (role: ${role}). The subnet is private (no internet egress), so nothing is
+# installed: the workload is a single Python file that only needs the standard library.
+write_files:
+  - path: /opt/lz/workload.py
+    permissions: "0755"
+    encoding: b64
+    content: ${workload_b64}
+
+  - path: /etc/lz/workload.env
+    content: |
+      LZ_ROLE=${role}
+      LZ_FLAVOR=${flavor}
+      KEY_VAULT_NAME=${key_vault_name}
+      STORAGE_ACCOUNT=${storage_account_name}
+      STORAGE_CONTAINER=${storage_container}
+      LISTEN_ADDR=0.0.0.0
+      LISTEN_PORT=8080
+
+  - path: /etc/systemd/system/lz-workload.service
+    content: |
+      [Unit]
+      Description=Mini Landing Zone demo workload
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      EnvironmentFile=/etc/lz/workload.env
+      ExecStart=/usr/bin/python3 /opt/lz/workload.py
+      DynamicUser=yes
+      NoNewPrivileges=yes
+      Restart=always
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now lz-workload.service
