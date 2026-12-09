@@ -9,7 +9,7 @@ Each solution is complete and self-contained. Both deploy a working demo website
 | Address space | 10.10-10.12.0.0/16 | 10.20-10.22.0.0/16 |
 | Accent colour on the demo page | purple | blue |
 
-Different names and address spaces mean that **both can run side by side in the same subscription**.
+Different names and address spaces eventually mean that **both can run side by side in the same subscription**.
 
 ## What gets deployed
 
