@@ -11,7 +11,7 @@ Each solution is complete and self-contained. Both deploy a working demo website
 
 Different names and address spaces eventually mean that **both can run side by side in the same subscription**.
 
-## What gets deployed
+## What gets deployed now
 
 Each of the 3 resource groups contains **1 VNet, 1 VM, 1 Key Vault, 1 Storage account**. Supporting resources (NSGs, NICs, private endpoints, a public IP, peerings, private DNS, role assignments) connect them:
 
